@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sign in · Call Insights</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f5f6fb; --surface:#ffffff; --surface-2:#fbfbfe;
+    --line:#ebedf4; --ink:#16182a; --muted:#6a7088; --faint:#9aa0b6;
+    --accent:#6d5efc; --accent-2:#9b7bff; --accent-d:#5a4be0; --accent-soft:#efedff;
+    --lost:#e54860; --lost-bg:#fdebee;
+    --r:18px; --r-sm:12px;
+    --shadow-lg:0 20px 50px -20px rgba(20,22,45,.28);
+    --side:#181633; --side-2:#241f4d;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:'Inter',-apple-system,Segoe UI,Roboto,sans-serif;
+       background:linear-gradient(165deg,var(--side),var(--side-2));color:var(--ink);
+       -webkit-font-smoothing:antialiased;letter-spacing:-.006em;
+       min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;}
+  .card{background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow-lg);
+        width:100%;max-width:404px;padding:36px 34px 30px;}
+  .brand{display:flex;align-items:center;gap:13px;margin-bottom:26px;}
+  .brand .mk{width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,var(--accent),var(--accent-2));
+             display:flex;align-items:center;justify-content:center;font-size:23px;box-shadow:0 8px 20px -6px var(--accent);}
+  .brand .nm{font-weight:800;font-size:18px;letter-spacing:-.02em;}
+  .brand .sb{font-size:12px;color:var(--muted);margin-top:1px;}
+  h1{font-size:21px;font-weight:800;margin:0 0 4px;letter-spacing:-.02em;}
+  .lead{color:var(--muted);font-size:14px;margin:0 0 22px;}
+  label{font-size:12.5px;font-weight:600;color:var(--muted);display:block;margin:0 0 7px;}
+  input{font:inherit;font-size:14px;color:var(--ink);background:var(--surface-2);border:1.5px solid var(--line);
+        border-radius:var(--r-sm);padding:12px 13px;outline:none;transition:.16s;width:100%;}
+  input:hover{border-color:#dadce8;}
+  input:focus{border-color:var(--accent);background:#fff;box-shadow:0 0 0 4px var(--accent-soft);}
+  .field{margin-bottom:16px;}
+  .btn{font:inherit;font-weight:600;font-size:14.5px;border-radius:var(--r-sm);padding:13px 20px;cursor:pointer;
+       border:none;width:100%;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff;
+       box-shadow:0 10px 22px -10px var(--accent);transition:.18s;display:inline-flex;align-items:center;justify-content:center;gap:9px;margin-top:4px;}
+  .btn:hover{transform:translateY(-1px);box-shadow:0 14px 26px -10px var(--accent);}
+  .btn:disabled{opacity:.6;cursor:default;transform:none;box-shadow:none;}
+  .err{display:none;background:var(--lost-bg);color:var(--lost);font-size:13px;font-weight:500;
+       border-radius:var(--r-sm);padding:10px 13px;margin-bottom:16px;}
+  .err.show{display:block;}
+  .spinner{width:16px;height:16px;border:2.5px solid rgba(255,255,255,.45);border-top-color:#fff;border-radius:50%;
+           display:inline-block;animation:spin .7s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .hint{margin-top:22px;border-top:1px solid var(--line);padding-top:16px;font-size:12px;color:var(--faint);line-height:1.7;}
+  .hint b{color:var(--muted);}
+  .hint code{background:var(--accent-soft);color:var(--accent-d);padding:1px 6px;border-radius:6px;font-size:11.5px;}
+</style>
+</head>
+<body>
+  <form class="card" id="loginForm" autocomplete="on">
+    <div class="brand">
+      <div class="mk">📞</div>
+      <div><div class="nm">Call Insights</div><div class="sb">Sales intelligence</div></div>
+    </div>
+    <h1>Sign in</h1>
+    <p class="lead">Access your sales call dashboard.</p>
+
+    <div class="err" id="err"></div>
+
+    <div class="field">
+      <label for="username">Username</label>
+      <input id="username" name="username" type="text" autocomplete="username" autofocus required>
+    </div>
+    <div class="field">
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+    </div>
+    <button class="btn" id="submitBtn" type="submit">Sign in</button>
+
+    <div class="hint">
+      <b>Demo accounts</b><br>
+      Manager — <code>manager</code> / <code>manager123</code><br>
+      Salesperson — <code>sales</code> / <code>sales123</code>
+    </div>
+  </form>
+
+<script>
+  const $ = s => document.querySelector(s);
+  const TOKEN_KEY = "ci_token";
+
+  // Already signed in? Skip straight to the dashboard.
+  if (localStorage.getItem(TOKEN_KEY)) location.replace("/");
+
+  function showErr(msg){ const e = $("#err"); e.textContent = msg; e.classList.add("show"); }
+
+  $("#loginForm").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    $("#err").classList.remove("show");
+    const btn = $("#submitBtn");
+    btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Signing in…';
+    try {
+      const r = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: $("#username").value.trim(), password: $("#password").value }),
+      });
+      if (!r.ok) {
+        const e = await r.json().catch(() => ({ detail: r.statusText }));
+        throw new Error(e.detail || "Sign in failed");
+      }
+      const data = await r.json();
+      localStorage.setItem(TOKEN_KEY, data.access_token);
+      location.replace("/");
+    } catch (e) {
+      showErr(e.message);
+      btn.disabled = false; btn.textContent = "Sign in";
+    }
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Call Insights — Design &amp; Walkthrough</title>
+<style>
+  :root{
+    --fg:#1c2230; --muted:#697086; --line:#dde1ec; --bg:#f5f6fb; --card:#fff;
+    --purple:#7c5cff; --blue:#3b82f6; --teal:#0f9d8a; --amber:#f59e0b; --grey:#64748b; --green:#16a34a; --red:#e23b4e;
+    --purpleBg:#efeaff; --blueBg:#e8f0ff; --tealBg:#e3f6f2; --greyBg:#eceef4; --amberBg:#fff4e1; --greenBg:#e7f7ee; --redBg:#fdeaec;
+    --code:#0f1117; --codefg:#e6e8ee;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{margin:0;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);line-height:1.55;}
+
+  /* sticky nav */
+  nav{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.92);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);display:flex;gap:4px;padding:10px 18px;overflow-x:auto;}
+  nav a{font-size:13px;color:var(--muted);text-decoration:none;padding:6px 11px;border-radius:8px;white-space:nowrap;}
+  nav a:hover{background:var(--blueBg);color:var(--blue);}
+  nav .brand{font-weight:800;color:var(--fg);padding:6px 8px;}
+
+  .wrap{max-width:1120px;margin:0 auto;padding:10px 24px 90px;}
+  section{padding:34px 0 8px;border-bottom:1px dashed var(--line);}
+  .kicker{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#fff;background:var(--purple);padding:3px 9px;border-radius:99px;}
+  .kicker.tech{background:var(--blue);} .kicker.both{background:var(--teal);}
+  h1{font-size:30px;margin:14px 0 4px;} h2{font-size:23px;margin:10px 0 4px;} h3{font-size:16px;margin:22px 0 8px;}
+  .lead{font-size:17px;color:var(--muted);max-width:760px;}
+  p{margin:8px 0;} .muted{color:var(--muted);}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;background:#eceefb;padding:1px 5px;border-radius:4px;font-size:.88em;}
+  .grid{display:grid;gap:14px;} .g2{grid-template-columns:1fr 1fr;} .g3{grid-template-columns:repeat(3,1fr);} .g4{grid-template-columns:repeat(4,1fr);}
+  @media(max-width:820px){.g2,.g3,.g4{grid-template-columns:1fr;}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;}
+  .card h4{margin:0 0 6px;font-size:15px;display:flex;align-items:center;gap:8px;}
+  .big{font-size:30px;line-height:1;}
+
+  /* problem/solution */
+  .ps{border-radius:12px;padding:16px;border:1px solid var(--line);}
+  .ps.bad{background:var(--redBg);} .ps.good{background:var(--greenBg);}
+  .ps h4{margin:0 0 8px;} .ps ul{margin:6px 0;padding-left:18px;} .ps li{margin:5px 0;}
+
+  /* swimlane HLD */
+  .lane{position:relative;border-radius:14px;padding:32px 16px 16px;margin:12px 0;}
+  .lane-label{position:absolute;top:9px;left:15px;font-size:11px;font-weight:800;letter-spacing:.12em;color:var(--muted);text-transform:uppercase;}
+  .lane.presentation{background:var(--purpleBg);} .lane.api{background:var(--blueBg);} .lane.proc{background:var(--tealBg);} .lane.data{background:var(--greyBg);}
+  .nodes{display:flex;gap:13px;flex-wrap:wrap;align-items:stretch;justify-content:center;}
+  .node{position:relative;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:13px 15px 11px;min-width:190px;flex:1;max-width:270px;box-shadow:0 1px 2px rgba(0,0,0,.04);}
+  .node .badge{position:absolute;top:-11px;left:-11px;width:24px;height:24px;border-radius:50%;background:var(--purple);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;border:2px solid #fff;}
+  .node.b-blue .badge{background:var(--blue);} .node.b-teal .badge{background:var(--teal);} .node.b-grey .badge{background:var(--grey);}
+  .node .t{font-weight:700;font-size:14px;display:flex;align-items:center;gap:7px;}
+  .node .d{font-size:12px;color:var(--muted);margin-top:3px;}
+  .node .f{font-size:11px;color:var(--teal);font-family:ui-monospace,monospace;margin-top:6px;}
+  .node ul{margin:7px 0 0;padding-left:15px;font-size:11.5px;color:var(--muted);}
+  .node.accent{border-color:var(--purple);} .node.b-teal.accent{border-color:var(--teal);}
+  .harrow{display:flex;align-items:center;font-size:20px;color:var(--grey);}
+  .vflow{display:flex;flex-direction:column;align-items:center;margin:2px 0;}
+  .vflow .lbl{font-size:11px;font-weight:600;color:var(--blue);background:#fff;border:1px solid var(--line);border-radius:99px;padding:2px 10px;margin-bottom:2px;}
+  .vflow .arrow{font-size:22px;color:var(--grey);line-height:1;}
+
+  /* worked example pipeline */
+  .stage{display:flex;gap:14px;align-items:stretch;margin:12px 0;}
+  .stage .num{flex:0 0 38px;height:38px;border-radius:50%;background:var(--teal);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:16px;}
+  .stage .body{flex:1;}
+  .stage .body h4{margin:4px 0 4px;font-size:15px;}
+  .stage .body .who{font-size:12px;color:var(--muted);}
+  .data{background:#0f1117;color:#e6e8ee;border-radius:10px;padding:12px 14px;font-family:ui-monospace,monospace;font-size:12px;white-space:pre-wrap;overflow:auto;margin:6px 0;}
+  .data .k{color:#82aaff;} .data .s{color:#c3e88d;} .data .n{color:#f78c6c;} .data .c{color:#7f8aa0;} .data .b{color:#c792ea;}
+  .connector{display:flex;justify-content:flex-start;margin-left:18px;color:var(--grey);font-size:20px;}
+
+  /* tables */
+  table{width:100%;border-collapse:collapse;font-size:13px;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;}
+  th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top;}
+  th{background:#f0f2f8;color:var(--muted);font-weight:600;} tr:last-child td{border-bottom:none;}
+
+  /* package tree */
+  pre.tree{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;font-family:ui-monospace,monospace;font-size:12.5px;line-height:1.6;overflow:auto;}
+  pre.tree .pk{color:var(--purple);font-weight:700;} pre.tree .cm{color:var(--muted);}
+
+  /* ER */
+  .er{display:flex;gap:44px;align-items:flex-start;flex-wrap:wrap;}
+  .entity{background:var(--card);border:1.5px solid var(--line);border-radius:12px;min-width:290px;overflow:hidden;}
+  .entity .head{background:var(--blue);color:#fff;padding:8px 12px;font-weight:700;font-size:14px;}
+  .entity .row2{display:flex;justify-content:space-between;padding:6px 12px;border-bottom:1px solid #eef0f6;font-size:12px;}
+  .entity .row2:last-child{border-bottom:none;}
+  .entity .col{font-family:ui-monospace,monospace;} .entity .ty{color:var(--muted);}
+  .pk2{color:var(--amber);font-weight:700;} .fk{color:var(--teal);font-weight:700;} .vec{color:var(--purple);font-weight:700;}
+  .er-link{align-self:center;font-size:13px;color:var(--teal);font-weight:600;text-align:center;}
+
+  /* prompt anatomy */
+  .prompt{display:flex;gap:10px;align-items:stretch;flex-wrap:wrap;}
+  .pbox{flex:1;min-width:200px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);overflow:hidden;}
+  .pbox .ph{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;padding:6px 10px;color:#fff;}
+  .pbox.sys .ph{background:var(--purple);} .pbox.usr .ph{background:var(--blue);} .pbox.sch .ph{background:var(--teal);} .pbox.out .ph{background:var(--amber);}
+  .pbox .pb{padding:9px 11px;font-size:11.5px;} .pbox pre{margin:0;white-space:pre-wrap;font-family:ui-monospace,monospace;font-size:11px;}
+  .plus{display:flex;align-items:center;font-size:22px;color:var(--grey);}
+
+  pre.code{background:var(--code);color:var(--codefg);padding:14px 16px;border-radius:10px;overflow:auto;font-family:ui-monospace,monospace;font-size:12.5px;line-height:1.55;}
+  pre.code .k{color:#c792ea;} pre.code .s{color:#c3e88d;} pre.code .c{color:#7f8aa0;} pre.code .fn{color:#82aaff;}
+
+  /* sequence */
+  .seq{display:grid;grid-template-columns:135px 1fr;gap:0 14px;font-size:13px;}
+  .seq .actor{font-weight:700;color:var(--blue);padding:8px 0;border-right:2px solid var(--line);text-align:right;padding-right:14px;}
+  .seq .step{padding:8px 0;border-bottom:1px dashed var(--line);} .seq .step b{color:var(--purple);}
+
+  .chip{display:inline-block;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:12px;margin:3px 3px 3px 0;}
+  .pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;}
+  .pill.won{background:var(--greenBg);color:var(--green);} .pill.med{background:var(--amberBg);color:var(--amber);}
+  .note{background:var(--amberBg);border:1px solid #f1d28a;border-radius:10px;padding:10px 14px;font-size:13px;}
+</style>
+</head>
+<body>
+
+<nav>
+  <span class="brand">📞 Call Insights</span>
+  <a href="#story">The Problem</a>
+  <a href="#answers">What it answers</a>
+  <a href="#example">Worked example</a>
+  <a href="#playbook">Playbook</a>
+  <a href="#hld">Architecture</a>
+  <a href="#flow">Code flow</a>
+  <a href="#lld">Deep dive</a>
+  <a href="#decisions">Why these choices</a>
+  <a href="#glossary">Glossary</a>
+  <a href="#run">Running it</a>
+</nav>
+
+<div class="wrap">
+
+  <!-- ================= TITLE ================= -->
+  <section style="border:none;">
+    <span class="kicker both">For everyone</span>
+    <h1>Turning sales calls into coaching that closes deals</h1>
+    <p class="lead">Every sales call is full of signal — what the customer wants, what worried them, what the rep handled well. Today that signal evaporates the moment the call ends. <b>Call Insights</b> listens to each call, remembers it, and tells the salesperson exactly how to win the next one.</p>
+  </section>
+
+  <!-- ================= STORY ================= -->
+  <section id="story">
+    <span class="kicker">Non-technical</span>
+    <h2>1 · The problem, and the idea</h2>
+    <p class="lead">Think of a sports coach. After a game, the coach watches the tape, spots what went wrong, and tells each player what to practice. Sales teams almost never do this — there are too many calls and no time. Call Insights is that coach, automated.</p>
+
+    <div class="grid g2" style="margin-top:16px;">
+      <div class="ps bad">
+        <h4>😟 Today — without it</h4>
+        <ul>
+          <li>The rep <b>forgets</b> what was promised last call.</li>
+          <li>The same objection ("I'm worried about the maths") kills deal after deal — and nobody notices the pattern.</li>
+          <li>Managers can't see <b>where</b> the team keeps losing.</li>
+          <li>Coaching is a gut feeling, not based on evidence.</li>
+        </ul>
+      </div>
+      <div class="ps good">
+        <h4>🚀 With Call Insights</h4>
+        <ul>
+          <li>After each call, the rep gets a <b>debrief</b>: how it went, what to fix, and their next steps — and a <b>playbook</b> before the next one.</li>
+          <li>Recurring worries are surfaced across <b>all</b> calls — so the team fixes the real blockers.</li>
+          <li>Managers see <b>hot topics</b> and which ones lose deals.</li>
+          <li>Coaching is specific and backed by what was actually said.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>How it works, in one breath</h3>
+    <div class="grid g4" style="margin-top:6px;">
+      <div class="card"><div class="big">🎧</div><h4>1. Listen</h4><p class="muted">An AI transcribes the call and separates who said what.</p></div>
+      <div class="card"><div class="big">🧠</div><h4>2. Understand</h4><p class="muted">A second AI reads the transcript and pulls out goals, objections, and coaching notes.</p></div>
+      <div class="card"><div class="big">🗂️</div><h4>3. Remember</h4><p class="muted">Everything is stored so it can be recalled and compared across calls.</p></div>
+      <div class="card"><div class="big">💡</div><h4>4. Advise</h4><p class="muted">Reps get a post-call debrief + a playbook; managers get team-wide trends.</p></div>
+    </div>
+  </section>
+
+  <!-- ================= ANSWERS ================= -->
+  <section id="answers">
+    <span class="kicker both">For everyone</span>
+    <h2>2 · The questions it answers</h2>
+    <div class="grid g3" style="margin-top:10px;">
+      <div class="card"><h4>🎯 What does the customer want?</h4><p class="muted">Goals &amp; focus areas, pulled from every call.</p></div>
+      <div class="card"><h4>🧩 What's still blocking them?</h4><p class="muted">Unresolved objections from previous calls, with how to address each.</p></div>
+      <div class="card"><h4>🔁 Where does the team keep losing?</h4><p class="muted">The objections that show up most — and correlate with lost deals.</p></div>
+      <div class="card"><h4>📈 Is the customer warming up or cooling off?</h4><p class="muted">Sentiment trend across the conversation.</p></div>
+      <div class="card"><h4>🧑‍🏫 How can this rep improve?</h4><p class="muted">Concrete coaching tips per call.</p></div>
+      <div class="card"><h4>➡️ What's the next step?</h4><p class="muted">Recommended follow-up actions and an opening line.</p></div>
+      <div class="card" style="border-color:var(--accent);"><h4>🎯 Has anyone handled this before?</h4><p class="muted">The <b>Playbook</b> — what worked in similar <b>won</b> deals, what to avoid from <b>lost</b> ones. (See §4.)</p></div>
+    </div>
+  </section>
+
+  <!-- ================= WORKED EXAMPLE ================= -->
+  <section id="example">
+    <span class="kicker both">For everyone — follow one real call</span>
+    <h2>3 · A real call, end to end</h2>
+    <p class="lead">Follow a single call from audio to advice. This is the actual shape of the data at each step — a counselor (Rahul) speaking with a prospect (Tarun) about a data-science certification.</p>
+
+    <!-- stage 1 -->
+    <div class="stage">
+      <div class="num">1</div>
+      <div class="body">
+        <h4>🎧 Audio in</h4>
+        <div class="who"><code>conversation.mp3</code> · 2 speakers · English + Hindi mixed ("Hinglish")</div>
+      </div>
+    </div>
+    <div class="connector">↓ &nbsp;<span class="muted" style="font-size:13px;">Sarvam speech-to-text, diarization on, translated to English</span></div>
+
+    <!-- stage 2 -->
+    <div class="stage">
+      <div class="num">2</div>
+      <div class="body">
+        <h4>📝 Speaker-tagged transcript</h4>
+        <div class="who">Each turn labelled by speaker; the AI later infers who is the counselor.</div>
+        <div class="data"><span class="c"># diarized + translated</span>
+<span class="k">Speaker 0</span>: Hello, this is Tarun?
+<span class="k">Speaker 1</span>: Yes hi Rahul, I filled a form on LinkedIn about your Data Science certification.
+<span class="k">Speaker 0</span>: Great to connect. I see you work as a software tester — what's your main goal here, a salary hike or a domain change?
+<span class="k">Speaker 1</span>: Both. But my concern is I don't have a strong maths background. Will I cope?
+<span class="k">Speaker 0</span>: Valid concern — we run a free 2-week prep bootcamp on statistics &amp; Python before the core course…
+<span class="c"># …continues: placements, fees ₹95,000, no-cost EMI ₹7,500/mo, follow-up booked</span></div>
+      </div>
+    </div>
+    <div class="connector">↓ &nbsp;<span class="muted" style="font-size:13px;">Gemini reads the transcript with a fixed schema it must fill</span></div>
+
+    <!-- stage 3 -->
+    <div class="stage">
+      <div class="num">3</div>
+      <div class="body">
+        <h4>🧠 Structured insights (validated JSON)</h4>
+        <div class="who">The LLM returns exactly this shape — no free text to parse. (<code>CounselorEvaluation</code>)</div>
+        <div class="data">{
+  <span class="k">"speaker_role_mapping"</span>: <span class="s">"Speaker 0 = Counselor (Rahul), Speaker 1 = Prospect (Tarun)"</span>,
+  <span class="k">"primary_goals"</span>: [<span class="s">"Switch from software testing to SDE/Data Science"</span>, <span class="s">"Salary hike"</span>],
+  <span class="k">"frequent_topics"</span>: [<span class="s">"Maths background"</span>, <span class="s">"Placements"</span>, <span class="s">"Fees &amp; EMI"</span>],
+  <span class="k">"objections_tracked"</span>: [
+    {
+      <span class="k">"objection_topic"</span>: <span class="s">"Weak maths background"</span>,
+      <span class="k">"raw_statement"</span>: <span class="s">"I don't have a strong maths background. Will I cope?"</span>,
+      <span class="k">"was_handled_well"</span>: <span class="b">true</span>,
+      <span class="k">"handling_critique"</span>: <span class="s">"Reassured with the free prep bootcamp — strong, specific answer."</span>
+    },
+    {
+      <span class="k">"objection_topic"</span>: <span class="s">"Course fees"</span>,
+      <span class="k">"raw_statement"</span>: <span class="s">"What is the total fee structure?"</span>,
+      <span class="k">"was_handled_well"</span>: <span class="b">true</span>,
+      <span class="k">"handling_critique"</span>: <span class="s">"Offered no-cost EMI to lower the monthly barrier."</span>
+    }
+  ],
+  <span class="k">"missed_opportunities"</span>: [<span class="s">"Didn't ask about timeline/urgency to enrol."</span>],
+  <span class="k">"sentiment_trend"</span>: <span class="s">"Hesitant at first (maths), warmed up after bootcamp + EMI."</span>,
+  <span class="k">"alignment_score"</span>: <span class="n">8</span>,
+  <span class="k">"coaching_recommendations"</span>: [<span class="s">"Create urgency"</span>, <span class="s">"Confirm enrolment date on the call"</span>],
+  <span class="k">"next_followup_actions"</span>: [<span class="s">"Send syllabus + EMI breakdown on WhatsApp"</span>, <span class="s">"Call tomorrow 4 PM"</span>]
+}</div>
+      </div>
+    </div>
+    <div class="connector">↓ &nbsp;<span class="muted" style="font-size:13px;">Stored in Postgres; each objection + the call theme is turned into a vector (a list of numbers capturing meaning)</span></div>
+
+    <!-- stage 4 -->
+    <div class="stage">
+      <div class="num">4</div>
+      <div class="body">
+        <h4>🗂️ Remembered (rows + vectors)</h4>
+        <div class="who">One <code>calls</code> row + two <code>objections</code> rows. Vectors let us later group "weak maths" with "I'm not technical" even though the words differ.</div>
+        <div class="data"><span class="c"># calls</span>     id=42  prospect=P-Tarun  outcome=pending  alignment=8  theme_embedding=[0.07, -0.21, …] (1536 numbers)
+<span class="c"># objections</span> "Weak maths background"  handled=true   embedding=[…]
+            "Course fees"            handled=true   embedding=[…]</div>
+      </div>
+    </div>
+    <div class="connector">↓ &nbsp;<span class="muted" style="font-size:13px;">Right after the call, the rep opens the debrief — no extra AI call, it's already computed from the stored insights</span></div>
+
+    <!-- stage 5 -->
+    <div class="stage">
+      <div class="num">5</div>
+      <div class="body">
+        <h4>📋 Post-call debrief (what the rep sees)</h4>
+        <div class="who">Assembled instantly from the stored evaluation — no LLM call.</div>
+        <div class="card" style="margin-top:6px;">
+          <div><span class="pill med">🟢 Alignment: 8/10 · sentiment warmed up</span></div>
+          <div class="grid g2" style="margin-top:10px;">
+            <div><b>✅ What went well</b><ul><li>Handled the maths worry with the free prep bootcamp</li><li>Defused fees with no-cost EMI</li></ul></div>
+            <div><b>⚠️ What to fix next time</b><ul><li>Didn't create urgency / ask for the decision</li><li>Missed: never probed the enrolment timeline</li></ul></div>
+          </div>
+          <p style="margin-top:6px;"><b>🧑‍🏫 Coaching:</b> create urgency; confirm an enrolment date on the call.</p>
+          <p style="margin-top:6px;"><b>➡️ Next steps:</b> ☐ Send syllabus + EMI breakdown on WhatsApp &nbsp; ☐ Call tomorrow 4 PM</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="note" style="margin-top:14px;">💬 <b>Presenter tip:</b> Stages 1–3 are "the AI listens and understands." Stage 4 is "it remembers." Stage 5 is "it advises." That three-beat — <b>listen → remember → advise</b> — is the whole product.</div>
+  </section>
+
+  <!-- ================= PLAYBOOK ================= -->
+  <section id="playbook">
+    <span class="kicker both">For everyone — the flagship feature</span>
+    <h2>4 · The Playbook — "has anyone handled this before?"</h2>
+    <p class="lead">The post-call debrief recaps <b>the call you just had</b>. The <b>Playbook</b> is forward-looking and team-wide: before a call, it asks <b>"has anyone on the team faced a situation like this — and how did it go?"</b> It then shows <b>what worked</b> in the deals that were won and <b>what to avoid</b> from the ones that were lost.</p>
+
+    <h3>Two kinds of help (don't confuse them)</h3>
+    <table>
+      <tr><th></th><th>📋 Post-call debrief</th><th>🎯 Playbook</th></tr>
+      <tr><td><b>When</b></td><td><b>After</b> a call</td><td><b>Before</b> a call</td></tr>
+      <tr><td><b>Looks at</b></td><td><i>This</i> prospect's latest call</td><td><i>Everyone's</i> calls with a <b>similar situation</b></td></tr>
+      <tr><td><b>Answers</b></td><td>"How did that call go — what do I fix &amp; do next?"</td><td>"How did others handle this — what won, what lost?"</td></tr>
+      <tr><td><b>Powered by</b></td><td>Stored insights — <b>no LLM call</b></td><td><b>Vector similarity search</b> (pgvector) + LLM</td></tr>
+    </table>
+
+    <h3>How it works — step by step</h3>
+    <div class="stage">
+      <div class="num">1</div>
+      <div class="body"><h4>Describe the situation</h4>
+        <div class="who">The rep types it (<i>"non-tech, worried about maths, comparing on price"</i>) <b>or</b> picks a prospect — then we use that prospect's latest call as the situation.</div></div>
+    </div>
+    <div class="connector">↓ &nbsp;<span class="muted" style="font-size:13px;">the situation text is turned into a vector (embedding)</span></div>
+
+    <div class="stage">
+      <div class="num">2</div>
+      <div class="body"><h4>Find similar past calls (pgvector)</h4>
+        <div class="who">One SQL query both <b>ranks by meaning</b> and <b>filters</b> — learn from all reps, but exclude this prospect's own calls (those are covered by the debrief/history).</div>
+        <div class="data"><span class="c">-- nearest calls by cosine distance, excluding this prospect</span>
+SELECT ... FROM calls
+WHERE prospect_id &lt;&gt; <span class="s">'P001'</span>
+ORDER BY theme_embedding <span class="b">&lt;=&gt;</span> <span class="s">:situation_vector</span>::vector
+LIMIT 8;</div></div>
+    </div>
+    <div class="connector">↓ &nbsp;<span class="muted" style="font-size:13px;">split the matches by outcome</span></div>
+
+    <div class="stage">
+      <div class="num">3</div>
+      <div class="body"><h4>Split won vs lost &amp; distill</h4>
+        <div class="who">Gemini reads the similar calls and extracts: from <b>won</b> deals → what worked; from <b>lost</b> deals → what to avoid (it even uses the <code>outcome_note</code> "why we lost"). Returns a typed <code>SituationPlaybook</code>.</div></div>
+    </div>
+    <div class="connector">↓</div>
+
+    <div class="stage">
+      <div class="num">4</div>
+      <div class="body"><h4>What the rep sees</h4>
+        <div class="card" style="margin-top:6px;">
+          <div><span class="pill med">🔴 low confidence · 1 similar (0 won · 1 lost)</span></div>
+          <div class="row" style="gap:24px;margin-top:10px;align-items:flex-start;">
+            <div class="col"><b style="color:#15a866;">✅ What worked</b><ul><li><span class="muted">none yet — no similar won deals</span></li></ul></div>
+            <div class="col"><b style="color:#e23b4e;">❌ What to avoid</b><ul>
+              <li>Don't dismiss "need to discuss with family" — offer to join that conversation.</li>
+              <li>Don't drop the price before building value.</li></ul></div>
+          </div>
+          <p style="margin-top:6px;"><b>🧭 Approach:</b> probe the real worry behind the maths concern; bring a non-tech success story before discussing fees.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="note" style="margin-top:14px;">📈 <b>Quality scales with data.</b> With a handful of calls the Playbook is thin — so it returns a <b>confidence</b> level. Feed it dozens of calls and the "what worked / what to avoid" becomes a real, evidence-backed team playbook. This is exactly what the stored embeddings were always for.</div>
+
+    <h3>Where it lives in code</h3>
+    <table>
+      <tr><th>Piece</th><th>What it does</th></tr>
+      <tr><td><code>schemas/playbook.py</code></td><td><code>SituationPlaybook</code> — what_worked[], what_to_avoid[], recommended_approach, confidence</td></tr>
+      <tr><td><code>db/repository.py</code> · <code>find_similar_calls()</code></td><td>pgvector search: <code>ORDER BY theme_embedding &lt;=&gt; query</code>, optional prospect exclusion</td></tr>
+      <tr><td><code>analytics/playbook.py</code> · <code>build_situation_playbook()</code></td><td>embed situation → search → split won/lost → Gemini synthesis</td></tr>
+      <tr><td><code>POST /api/playbook</code></td><td><code>{situation_text?, prospect_id?}</code> → the playbook JSON</td></tr>
+    </table>
+  </section>
+
+  <!-- ================= HLD ================= -->
+  <section id="hld">
+    <span class="kicker tech">Technical</span>
+    <h2>5 · High-Level Architecture</h2>
+    <p class="lead">The browser talks only to one <b>FastAPI</b> service. That service runs an ingestion pipeline (Sarvam + Gemini) and reads/writes a single source of truth: <b>PostgreSQL + pgvector</b>.</p>
+
+    <div class="lane presentation">
+      <div class="lane-label">Presentation</div>
+      <div class="nodes">
+        <div class="node accent"><div class="badge">A</div><div class="t">🌐 Web Browser</div><div class="d">Salesperson · Playbook · Manager views — debrief, playbook, history, mark-outcome, hot topics, clusters.</div><div class="f">static/index.html</div></div>
+      </div>
+    </div>
+    <div class="vflow"><div class="lbl">HTTP · fetch() JSON</div><div class="arrow">↕</div></div>
+
+    <div class="lane api">
+      <div class="lane-label">API Gateway</div>
+      <div class="nodes">
+        <div class="node b-blue accent"><div class="badge">B</div><div class="t">⚡ FastAPI Service</div><div class="d">One front door. Serves the page + all JSON; blocking work runs in a threadpool.</div><div class="f">call_insights/api/app.py</div>
+          <ul><li>POST /api/ingest</li><li>GET&nbsp; /api/prospects/{id}</li><li>PATCH /api/prospects/{id}/outcome</li><li>POST /api/playbook</li><li>GET&nbsp; /api/calls · /topics · /clusters</li></ul></div>
+      </div>
+    </div>
+    <div class="vflow"><div class="lbl">orchestrates</div><div class="arrow">↓</div></div>
+
+    <div class="lane proc">
+      <div class="lane-label">Ingestion pipeline (write path)</div>
+      <div class="nodes">
+        <div class="node b-teal"><div class="badge">1</div><div class="t">🎙️ Transcription</div><div class="d">Sarvam batch job + diarization.</div><div class="f">ingestion/transcription.py</div></div>
+        <div class="harrow">▶</div>
+        <div class="node b-teal"><div class="badge">2</div><div class="t">🧠 Analysis</div><div class="d">Gemini structured output.</div><div class="f">ingestion/analysis.py</div></div>
+        <div class="harrow">▶</div>
+        <div class="node b-teal"><div class="badge">3</div><div class="t">🔢 Embeddings</div><div class="d">Vectorize theme + objections.</div><div class="f">core/embeddings.py</div></div>
+        <div class="harrow">▶</div>
+        <div class="node b-teal"><div class="badge">4</div><div class="t">💾 Repository</div><div class="d">Persist rows + vectors.</div><div class="f">db/repository.py</div></div>
+      </div>
+    </div>
+
+    <div class="lane proc">
+      <div class="lane-label">Analytics (read path)</div>
+      <div class="nodes">
+        <div class="node b-teal"><div class="badge">5</div><div class="t">📋 Post-call Debrief</div><div class="d">Latest call's stored insights → scorecard, fixes, next steps, alignment trend. No LLM.</div><div class="f">assembled in the UI</div></div>
+        <div class="node b-teal accent"><div class="badge">6</div><div class="t">🎯 Playbook</div><div class="d">pgvector finds similar calls across reps → won=do / lost=avoid.</div><div class="f">analytics/playbook.py</div></div>
+        <div class="node b-teal"><div class="badge">7</div><div class="t">📊 Hot Topics</div><div class="d">SQL aggregation + KMeans on objection vectors; themes labelled by LLM.</div><div class="f">analytics/topics.py</div></div>
+      </div>
+    </div>
+    <div class="vflow"><div class="lbl">calls / reads &amp; writes</div><div class="arrow">↕</div></div>
+
+    <div class="lane data">
+      <div class="lane-label">External services + source of truth</div>
+      <div class="nodes">
+        <div class="node b-grey"><div class="badge">🗣️</div><div class="t">Sarvam AI</div><div class="d">Saaras v3 — speech-to-text-translate + diarization.</div><div class="f">speech_to_text_job</div></div>
+        <div class="node b-grey"><div class="badge">✨</div><div class="t">Gemini</div><div class="d">2.5-flash (insights, playbook, labels) · embedding-001 (vectors).</div><div class="f">google-genai</div></div>
+        <div class="node b-grey accent"><div class="badge">🐘</div><div class="t">PostgreSQL + pgvector</div><div class="d">Columns AND vectors in one store.</div><div class="f">tables: calls, objections</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= CODE FLOW ================= -->
+  <section id="flow">
+    <span class="kicker tech">Technical</span>
+    <h2>6 · Code flow — what transforms at each hop</h2>
+    <p class="lead">The value is in the <b>shape change</b> at each step: unstructured audio becomes a typed object becomes queryable rows becomes advice.</p>
+
+    <h3>Write path — ingest a call</h3>
+    <table>
+      <tr><th>Step</th><th>Function</th><th>Input → Output (shape change)</th></tr>
+      <tr><td>1</td><td><code>api/app.py</code> · ingest()</td><td>HTTP JSON {audio_path, ids, outcome} → calls pipeline</td></tr>
+      <tr><td>2</td><td><code>ingestion/transcription.py</code></td><td><b>audio file</b> → <b>speaker-tagged transcript string</b></td></tr>
+      <tr><td>3</td><td><code>ingestion/analysis.py</code></td><td><b>transcript text</b> → <b>CounselorEvaluation</b> (typed object, 10 fields)</td></tr>
+      <tr><td>4</td><td><code>core/embeddings.py</code></td><td><b>theme text + objection statements</b> → <b>1536-dim vectors</b></td></tr>
+      <tr><td>5</td><td><code>db/repository.py</code></td><td>object + vectors → <b>1 calls row + N objections rows</b></td></tr>
+    </table>
+
+    <h3>Read path — post-call debrief (no LLM)</h3>
+    <table>
+      <tr><th>Step</th><th>Where</th><th>Input → Output</th></tr>
+      <tr><td>1</td><td><code>GET /api/prospects/{id}</code></td><td>prospect_id → <b>calls + objections</b> (stored insights)</td></tr>
+      <tr><td>2</td><td>browser (static/index.html)</td><td>latest call → <b>scorecard</b>: handled-well, fixes, coaching, next-step checklist</td></tr>
+      <tr><td>3</td><td><code>GET /api/calls?salesperson=</code></td><td>rep's calls → <b>alignment trend</b> (am I improving?)</td></tr>
+    </table>
+
+    <h3>Trends — hot topics</h3>
+    <table>
+      <tr><th>View</th><th>Function</th><th>How</th></tr>
+      <tr><td>Exact counts</td><td><code>topic_frequency()</code></td><td>SQL <code>GROUP BY objection_topic</code> → count, handled-well-rate, win/loss split</td></tr>
+      <tr><td>Emergent themes</td><td><code>cluster_objections()</code></td><td>KMeans over objection vectors → groups → each group labelled by the LLM</td></tr>
+    </table>
+
+    <h3>Playbook — learn from similar calls</h3>
+    <table>
+      <tr><th>Step</th><th>Function</th><th>Input → Output</th></tr>
+      <tr><td>1</td><td><code>core/embeddings.py</code></td><td><b>situation text</b> → query vector</td></tr>
+      <tr><td>2</td><td><code>db/repository.py</code> · find_similar_calls()</td><td>query vector → <b>nearest past calls</b> (pgvector <code>&lt;=&gt;</code>, excludes this prospect)</td></tr>
+      <tr><td>3</td><td><code>analytics/playbook.py</code></td><td>similar calls → split <b>won / lost</b> → Gemini → <b>SituationPlaybook</b> (do / avoid / approach / confidence)</td></tr>
+    </table>
+
+    <h3>Marking outcome</h3>
+    <table>
+      <tr><th>Step</th><th>Function</th><th>Input → Output</th></tr>
+      <tr><td>1</td><td><code>PATCH /api/prospects/{id}/outcome</code></td><td>{outcome, note} → repository</td></tr>
+      <tr><td>2</td><td><code>db/repository.py</code> · update_outcome()</td><td>updates the prospect's <b>calls + denormalized objections.outcome</b> in one transaction (keeps analytics correct)</td></tr>
+    </table>
+  </section>
+
+  <!-- ================= LLD ================= -->
+  <section id="lld">
+    <span class="kicker tech">Technical · deep dive</span>
+    <h2>7 · Low-Level Design</h2>
+
+    <h3>7.1 Package structure (layered)</h3>
+    <pre class="tree">call_insights/
+├── <span class="pk">core/</span>        <span class="cm"># config, API clients, shared services</span>
+│   ├── config.py        <span class="cm"># .env, model names, DATABASE_URL normalize</span>
+│   ├── embeddings.py    <span class="cm"># embed_text(), embed_many()</span>
+│   └── logging.py       <span class="cm"># setup_logging(), get_logger() — Rich-backed</span>
+├── <span class="pk">schemas/</span>     <span class="cm"># Pydantic contracts the LLM must fill</span>
+│   ├── insights.py      <span class="cm"># ObjectionDetail, CounselorEvaluation</span>
+│   └── playbook.py      <span class="cm"># PlaybookTip, SituationPlaybook</span>
+├── <span class="pk">db/</span>          <span class="cm"># persistence (raw psycopg + pgvector)</span>
+│   ├── models.py        <span class="cm"># Call, Objection dataclasses</span>
+│   ├── connection.py    <span class="cm"># psycopg connection + init_db() DDL</span>
+│   └── repository.py    <span class="cm"># save_evaluation(), get_calls_for_prospect()</span>
+├── <span class="pk">ingestion/</span>   <span class="cm"># write path</span>
+│   ├── transcription.py <span class="cm"># Sarvam STT + diarization; build_transcript()</span>
+│   ├── analysis.py      <span class="cm"># Gemini structured insights</span>
+│   └── pipeline.py      <span class="cm"># process_call(): glue 1→2→3</span>
+├── <span class="pk">analytics/</span>   <span class="cm"># read path (post-call debrief is assembled in the UI)</span>
+│   ├── playbook.py      <span class="cm"># build_situation_playbook() — similar calls</span>
+│   └── topics.py        <span class="cm"># topic_frequency(), cluster_objections()</span>
+└── <span class="pk">api/</span>
+    └── app.py           <span class="cm"># FastAPI endpoints + static page</span>
+
+<span class="cm"># root-level entry points</span>
+main.py                  <span class="cm"># CLI: ingest one real call (Sarvam + Gemini)</span>
+seed.py                  <span class="cm"># Typer+Rich seeder: load saved JSON, skip Sarvam/LLM</span>
+
+<span class="cm"># dependencies point downward: api → analytics/ingestion → db → core. No cycles.</span></pre>
+
+    <h3>7.2 Data model</h3>
+    <div class="er">
+      <div class="entity">
+        <div class="head">calls</div>
+        <div class="row2"><span class="col pk2">id</span><span class="ty">PK</span></div>
+        <div class="row2"><span class="col">prospect_id, salesperson_id</span><span class="ty">text · indexed</span></div>
+        <div class="row2"><span class="col">outcome</span><span class="ty">won | lost | pending</span></div>
+        <div class="row2"><span class="col">outcome_note</span><span class="ty">text · why won/lost</span></div>
+        <div class="row2"><span class="col">alignment_score</span><span class="ty">int 1–10</span></div>
+        <div class="row2"><span class="col">frequent_topics, primary_goals…</span><span class="ty">text[]</span></div>
+        <div class="row2"><span class="col">sentiment_trend, transcript</span><span class="ty">text</span></div>
+        <div class="row2"><span class="col vec">theme_embedding</span><span class="ty">vector(1536)</span></div>
+      </div>
+      <div class="er-link">1 ──&lt; many<br>FK call_id</div>
+      <div class="entity">
+        <div class="head">objections</div>
+        <div class="row2"><span class="col pk2">id</span><span class="ty">PK</span></div>
+        <div class="row2"><span class="col fk">call_id</span><span class="ty">FK → calls.id</span></div>
+        <div class="row2"><span class="col">objection_topic</span><span class="ty">text · indexed</span></div>
+        <div class="row2"><span class="col">raw_statement, handling_critique</span><span class="ty">text</span></div>
+        <div class="row2"><span class="col">was_handled_well</span><span class="ty">bool</span></div>
+        <div class="row2"><span class="col">outcome, cluster_id</span><span class="ty">denormalized</span></div>
+        <div class="row2"><span class="col vec">embedding</span><span class="ty">vector(1536)</span></div>
+      </div>
+    </div>
+
+    <h3>7.3 How a prompt is built &amp; sent</h3>
+    <p class="muted">Every insight/playbook call is <b>System instruction</b> (role) + <b>User content</b> (data) + a Pydantic <b>response_schema</b> that forces valid JSON. Gemini returns <code>response.parsed</code> as a populated object — no manual parsing.</p>
+    <div class="prompt">
+      <div class="pbox sys"><div class="ph">System instruction</div><div class="pb"><pre>"You are an expert sales
+performance coach…
+infer which speaker is the
+counselor vs the prospect."</pre></div></div>
+      <div class="plus">+</div>
+      <div class="pbox usr"><div class="ph">User content</div><div class="pb"><pre>f"Analyze this call
+transcript:\n\n{transcript}"</pre></div></div>
+      <div class="plus">+</div>
+      <div class="pbox sch"><div class="ph">response_schema</div><div class="pb"><pre>CounselorEvaluation
+ ├ primary_goals[]
+ ├ objections_tracked[]
+ ├ alignment_score 1–10
+ └ next_followup_actions[]</pre></div></div>
+      <div class="plus">=</div>
+      <div class="pbox out"><div class="ph">Validated JSON</div><div class="pb"><pre>response.parsed
+→ CounselorEvaluation
+  (typed, ready to store)</pre></div></div>
+    </div>
+    <pre class="code" style="margin-top:12px;"><span class="c"># ingestion/analysis.py</span>
+response = client.models.generate_content(
+    model=<span class="s">"gemini-2.5-flash"</span>,
+    contents=<span class="s">f"Analyze this call transcript:\n\n{transcript}"</span>,
+    config=types.GenerateContentConfig(
+        system_instruction=SYSTEM_PROMPT,          <span class="c"># role</span>
+        response_mime_type=<span class="s">"application/json"</span>,   <span class="c"># force JSON</span>
+        response_schema=CounselorEvaluation,       <span class="c"># enforce schema</span>
+    ),
+)
+insights = response.parsed   <span class="c"># -> validated Pydantic object</span></pre>
+    <p class="muted">The <b>playbook</b> reuses this exact pattern; its user content is the rendered set of similar past calls (won + lost), and the schema is <code>SituationPlaybook</code>.</p>
+
+    <h3>7.4 Key parameters (and why)</h3>
+    <table>
+      <tr><th>Call</th><th>Parameters</th></tr>
+      <tr><td>Sarvam <code>create_job()</code></td><td><code>language_code="unknown"</code> (auto-detect — else Hindi script) · <code>model="saaras:v3"</code> · <code>mode="translate"</code> (English out) · <code>with_diarization=True</code> · <code>num_speakers=2</code></td></tr>
+      <tr><td>Gemini <code>embed_content()</code></td><td><code>model="gemini-embedding-001"</code> · <code>output_dimensionality=1536</code> · <code>task_type="SEMANTIC_SIMILARITY"</code></td></tr>
+    </table>
+
+    <h3>7.5 Sequence — ingest one call</h3>
+    <div class="seq">
+      <div class="actor">Client</div><div class="step"><b>POST /api/ingest</b> {audio_path, prospect_id, salesperson_id, outcome}</div>
+      <div class="actor">api.app</div><div class="step">→ <b>process_call()</b> (sync def → threadpool, won't block the event loop)</div>
+      <div class="actor">transcription</div><div class="step">create_job → upload → start → wait → download → <b>transcript</b></div>
+      <div class="actor">analysis</div><div class="step">generate_content(schema=CounselorEvaluation) → <b>typed insights</b></div>
+      <div class="actor">repository</div><div class="step">embed theme + objections → <b>INSERT calls + objections</b> (with vectors)</div>
+      <div class="actor">api.app</div><div class="step">← {call_id, evaluation}</div>
+    </div>
+
+    <h3>7.6 Sequence — post-call debrief (no LLM)</h3>
+    <div class="seq">
+      <div class="actor">Client</div><div class="step">selects a prospect → <b>GET /api/prospects/{id}</b></div>
+      <div class="actor">repository</div><div class="step">SELECT calls + objections (stored insights, eager-loaded)</div>
+      <div class="actor">browser</div><div class="step">latest call → renders <b>scorecard</b>: handled-well · fixes · coaching · next-step checklist</div>
+      <div class="actor">Client</div><div class="step"><b>GET /api/calls?salesperson=</b> → renders the rep's <b>alignment trend</b></div>
+    </div>
+
+    <h3>7.7 Sequence — build a playbook</h3>
+    <div class="seq">
+      <div class="actor">Client</div><div class="step"><b>POST /api/playbook</b> {situation_text? , prospect_id?}</div>
+      <div class="actor">playbook</div><div class="step">embed_text(situation) → <b>query vector</b> (if only prospect given, use their latest call's theme)</div>
+      <div class="actor">repository</div><div class="step">find_similar_calls() → <b>pgvector</b> <code>ORDER BY theme_embedding &lt;=&gt; query</code>, excluding this prospect</div>
+      <div class="actor">playbook</div><div class="step">split matches into <b>won / lost</b>; render evidence (handled objections, fumbles, outcome_note)</div>
+      <div class="actor">Gemini</div><div class="step">generate_content(schema=SituationPlaybook) → <b>do / avoid / approach / confidence</b></div>
+      <div class="actor">Client</div><div class="step">← playbook (counts set in code from the search)</div>
+    </div>
+  </section>
+
+  <!-- ================= DECISIONS ================= -->
+  <section id="decisions">
+    <span class="kicker tech">Technical · for Q&amp;A</span>
+    <h2>8 · Why these choices</h2>
+    <div class="grid g2">
+      <div class="card"><h4>🎯 Debrief vs Playbook?</h4><p class="muted">The <b>post-call debrief</b> recaps the call you just had — built from stored data, <b>no LLM call</b> (instant &amp; free). The <b>Playbook</b> is forward-looking peer learning via vector search + LLM. Different moments (after vs before), different mechanisms.</p></div>
+      <div class="card"><h4>🧭 Why vector search for the Playbook?</h4><p class="muted">"Similar situation" can't be matched by keywords — "weak at maths" and "not a numbers person" share no words. Embedding + pgvector cosine distance finds them by <b>meaning</b>, in one SQL query that also filters out the prospect's own calls.</p></div>
+      <div class="card"><h4>🌐 Why <code>mode="translate"</code> (English)?</h4><p class="muted">Calls are Hinglish. Normalizing to one language makes the LLM analysis sharper and makes embeddings cluster by <b>meaning</b>, not by language/script. Forcing <code>hi-IN</code> instead returned English words in Devanagari script — useless downstream.</p></div>
+      <div class="card"><h4>🧱 Why structured output (Pydantic schema)?</h4><p class="muted">The schema <b>guarantees</b> the JSON shape, so storage never breaks on a stray sentence. No regex, no parsing — <code>response.parsed</code> is already a typed object.</p></div>
+      <div class="card"><h4>🐘 Why Postgres + pgvector (not a separate vector DB)?</h4><p class="muted">We need both: filter on columns (<code>outcome='lost'</code>) AND rank by vector similarity. pgvector keeps both in <b>one row, one query</b> — no second database to sync.</p></div>
+      <div class="card"><h4>🔢 Why embeddings at all?</h4><p class="muted">Fixed topic labels miss novel wording. Embeddings group "weak maths" with "I'm not a numbers person" automatically — surfacing themes nobody pre-defined.</p></div>
+      <div class="card"><h4>🧩 Why layered packages?</h4><p class="muted">Dependencies point one way (api → analytics/ingestion → db → core). Each layer is testable and swappable in isolation; no import cycles.</p></div>
+      <div class="card"><h4>⚡ Why sync endpoints in FastAPI?</h4><p class="muted">The LLM/STT calls block. Declaring them as <code>def</code> (not <code>async def</code>) makes FastAPI run them in a threadpool, so one slow call doesn't freeze the server.</p></div>
+      <div class="card"><h4>🪶 Why raw psycopg (no ORM)?</h4><p class="muted">With only two tables, an ORM (SQLAlchemy) was overhead. Raw psycopg + a few SQL strings is leaner and one less heavyweight dependency. pgvector still works via its psycopg adapter. Rows map to plain dataclasses. (Easy to reintroduce an ORM later if the schema grows.)</p></div>
+      <div class="card"><h4>🪵 Why a central logger?</h4><p class="muted"><code>core/logging.py</code> configures Rich-backed logging once at startup; every module just does <code>get_logger(__name__)</code>. Readable, level-controlled output across the whole flow — and noisy libraries are quieted to WARNING.</p></div>
+    </div>
+  </section>
+
+  <!-- ================= GLOSSARY ================= -->
+  <section id="glossary">
+    <span class="kicker">Non-technical — plain words</span>
+    <h2>9 · Glossary</h2>
+    <div class="grid g2">
+      <div class="card"><h4>Transcription (STT)</h4><p class="muted">Turning spoken audio into written text. "Speech-to-text."</p></div>
+      <div class="card"><h4>Diarization</h4><p class="muted">Figuring out <b>who spoke when</b> — separating the two voices into Speaker 0 and Speaker 1.</p></div>
+      <div class="card"><h4>LLM (Large Language Model)</h4><p class="muted">An AI that reads and writes text — here, Gemini reads the transcript and writes the insights.</p></div>
+      <div class="card"><h4>Structured output / schema</h4><p class="muted">Forcing the AI to answer in a fixed form (like a form with set fields) instead of a free paragraph.</p></div>
+      <div class="card"><h4>Embedding / vector</h4><p class="muted">A list of numbers that captures the <b>meaning</b> of a sentence, so a computer can tell two sentences are "about the same thing."</p></div>
+      <div class="card"><h4>Vector database (pgvector)</h4><p class="muted">A database that can search by meaning ("find similar objections"), not just exact words.</p></div>
+      <div class="card"><h4>Clustering (KMeans)</h4><p class="muted">Automatically grouping similar items — here, grouping objections into themes.</p></div>
+      <div class="card"><h4>API (FastAPI)</h4><p class="muted">The "waiter" between the web page and the system — it takes requests and brings back answers.</p></div>
+    </div>
+  </section>
+
+  <!-- ================= RUN ================= -->
+  <section id="run">
+    <span class="kicker tech">Technical · getting started</span>
+    <h2>10 · Running it</h2>
+    <table>
+      <tr><th>Goal</th><th>Command</th></tr>
+      <tr><td>Create tables (once)</td><td><code>python main.py --init-db</code></td></tr>
+      <tr><td><b>Seed demo data</b> (no Sarvam / no LLM-analysis tokens)</td><td><code>python seed.py --reset</code></td></tr>
+      <tr><td>Ingest a real call (uses Sarvam + Gemini)</td><td><code>python main.py --audio call.mp3 --prospect P003 --salesperson S001 --outcome won</code></td></tr>
+      <tr><td>Start the web app + API</td><td><code>uvicorn call_insights.api.app:app --reload</code> → http://127.0.0.1:8000</td></tr>
+    </table>
+    <p class="note" style="margin-top:12px;">💡 <b>Seeding</b> reads the saved <code>output/&lt;folder&gt;/conversation*.json</code> (Sarvam) + <code>llm*.json</code> (Gemini) and runs the <b>real embed + store path</b> — so you can explore the full app without spending speech-to-text or analysis tokens. Only the (cheap) embedding API is called.</p>
+  </section>
+
+  <p class="muted" style="margin-top:34px;">Live at <code>http://127.0.0.1:8000/static/design.html</code> while the server runs (<code>uvicorn call_insights.api.app:app --reload</code>), or open the file directly.</p>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,14 @@
+sarvamai
+google-genai
+pydantic
+python-dotenv
+psycopg[binary]
+psycopg-pool
+pgvector
+numpy
+scikit-learn
+fastapi
+uvicorn[standard]
+pyjwt
+typer
+rich
